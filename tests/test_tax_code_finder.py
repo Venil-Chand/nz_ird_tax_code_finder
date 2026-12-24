@@ -43,6 +43,7 @@ def run_with_inputs(func, answers):
     Args:
         func:    The function to call (e.g. main or secondary_income).
         answers: A list of strings; each is returned for one input() call.
+                 Or a function that takes the question and returns the answer.
 
     Returns:
         Whatever func() returns (a tax code string, or None).
@@ -155,6 +156,16 @@ class TestMainIncome(unittest.TestCase):
         result = run_with_inputs(main, ["Alex", "no", "yes", "yes", "yes", "yes", "yes"])
         self.assertEqual(result, "M SL")
 
+    def test_m_nz_super(self):
+        """$24K–$70K income and NZ Super → M (NZ Super blocks ME too)"""
+        # Answer by what each question says, so the wording is tested as well.
+        applies = ("main or highest", "tax resident", "$24,000", "Superannuation")
+
+        def answer(question):
+            return "yes" if any(text in question for text in applies) else "no"
+
+        self.assertEqual(run_with_inputs(main, answer), "M")
+
     def test_m_income_outside_range_no_loan(self):
         """Income NOT $24K–$70K, no loan → M (ME not applicable)"""
         # Q4=no (outside range), Q5=no (no loan)
@@ -182,14 +193,15 @@ class TestBenefitScenarios(unittest.TestCase):
 
     def test_benefit_income_no_loan(self):
         """Code for benefit income, no student loan → M"""
-        # Q1=yes (benefit), Q2=yes (for benefit), Q3=no (no loan)
-        result = run_with_inputs(main, ["Alex", "yes", "yes", "no"])
+        # Q1=yes (benefit), Q2=yes (for benefit)
+        result = run_with_inputs(main, ["Alex", "yes", "yes"])
         self.assertEqual(result, "M")
 
     def test_benefit_income_with_loan(self):
-        """Code for benefit income, has student loan → M SL"""
-        result = run_with_inputs(main, ["Alex", "yes", "yes", "yes"])
-        self.assertEqual(result, "M SL")
+        """Code for benefit income, has student loan → still M (IR330, note 1)"""
+        # 'yes' to every question, so also to a student loan question
+        result = run_with_inputs(main, lambda question: "yes")
+        self.assertEqual(result, "M")
 
     def test_benefit_other_income_secondary_no_loan(self):
         """Code for OTHER income while on benefit → secondary code SB"""
@@ -234,13 +246,13 @@ class TestInputValidation(unittest.TestCase):
 
     def test_uppercase_yes_accepted(self):
         """'YES' should be treated as 'yes'."""
-        # Q1='YES' (benefit), Q2='YES' (for benefit), Q3='no' (no loan) → M
-        result = run_with_inputs(main, ["Alex", "YES", "YES", "no"])
+        # Q1='YES' (benefit), Q2='YES' (for benefit) → M
+        result = run_with_inputs(main, ["Alex", "YES", "YES"])
         self.assertEqual(result, "M")
 
     def test_mixed_case_yes_accepted(self):
         """'Yes' should be treated as 'yes'."""
-        result = run_with_inputs(main, ["Alex", "Yes", "Yes", "no"])
+        result = run_with_inputs(main, ["Alex", "Yes", "Yes"])
         self.assertEqual(result, "M")
 
     def test_uppercase_no_accepted(self):
@@ -251,15 +263,15 @@ class TestInputValidation(unittest.TestCase):
 
     def test_spaces_stripped(self):
         """Answers with leading/trailing spaces should be accepted."""
-        # '  yes  ' and '  no  ' should all work correctly.
-        result = run_with_inputs(main, ["Alex", "  yes  ", "  yes  ", "  no  "])
-        self.assertEqual(result, "M")
+        # Q1=no (no benefit), Q2=no (not main → secondary), SB, no loan
+        result = run_with_inputs(main, ["Alex", "  no  ", "  no  ", "  yes  ", "  no  "])
+        self.assertEqual(result, "SB")
 
     def test_invalid_answer_then_valid(self):
         """An invalid answer ('maybe') should be rejected; next valid answer accepted."""
         # Q1: 'maybe' → rejected; 'yes' → benefit accepted.
-        # Q2: 'yes' (for benefit), Q3: 'no' (no loan) → M
-        result = run_with_inputs(main, ["Alex", "maybe", "yes", "yes", "no"])
+        # Q2: 'yes' (for benefit) → M
+        result = run_with_inputs(main, ["Alex", "maybe", "yes", "yes"])
         self.assertEqual(result, "M")
 
 

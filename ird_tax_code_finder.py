@@ -126,12 +126,9 @@ def main():
         )
 
         if for_benefit_income == "yes":
-            # The benefit income uses code M (or M SL if you have a student loan).
-            print()
-            has_student_loan = get_yes_no(
-                "Q3: Do you have a New Zealand student loan? "
-            )
-            tax_code = "M SL" if has_student_loan == "yes" else "M"
+            # Benefit income always uses code M, also with a student loan
+            # (IR330, note 1).
+            tax_code = "M"
 
         else:
             # Any other employment income while on a benefit is treated as
@@ -185,11 +182,14 @@ def main():
             )
 
             if is_mid_range_income == "yes":
-                # Step 5: Working for Families Tax Credits?
-                # Receiving WFF disqualifies you from the ME code (IRD confirmed).
-                is_wff_eligible = get_yes_no(
+                # Step 5: Working for Families, NZ Super or a Veteran's Pension?
+                # Each of these disqualifies you from the ME code (see the IRD
+                # page above). Work and Income benefits were handled in Q1.
+                gets_other_support = get_yes_no(
                     "Q5: Are you (or your partner) entitled to Working for "
-                    "Families Tax Credits? "
+                    "Families Tax Credits, or do you receive New Zealand "
+                    "Superannuation, a Veteran's Pension or an overseas "
+                    "equivalent? "
                 )
 
                 # Step 6: Student loan?
@@ -198,11 +198,11 @@ def main():
                     "Q6: Do you have a New Zealand student loan? "
                 )
 
-                if is_wff_eligible == "no":
+                if gets_other_support == "no":
                     # Eligible for ME (Independent Earner Tax Credit applies).
                     tax_code = "ME SL" if has_student_loan == "yes" else "ME"
                 else:
-                    # WFF recipients are not eligible for ME; use standard M.
+                    # Not eligible for ME; use standard M.
                     tax_code = "M SL" if has_student_loan == "yes" else "M"
 
             else:
