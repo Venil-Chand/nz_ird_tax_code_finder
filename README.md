@@ -61,7 +61,7 @@ Q1: Do you receive a main benefit from Work and Income? no
 Q2: Is this tax code for your main or highest source of income? yes
 Q3: Are you a New Zealand tax resident? yes
 Q4: Is your estimated annual income between $24,000 and $70,000? yes
-Q5: Are you (or your partner) entitled to Working for Families Tax Credits? no
+Q5: Are you (or your partner) entitled to Working for Families Tax Credits, or do you receive New Zealand Superannuation, a Veteran's Pension or an overseas equivalent? no
 Q6: Do you have a New Zealand student loan? yes
 
 Hello Sarah!
